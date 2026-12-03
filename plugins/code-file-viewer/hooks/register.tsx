@@ -112,7 +112,8 @@ const existing = async ($: EngineInterface, paths: string[]) => {
 }
 
 // タブ・改行・CR のほかの制御文字。描く中身にあると、ホストが描画を丸ごと受け付けない
-const BINARY = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/
+const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/
+const UNDRAWABLE = '制御文字を含むファイル(バイナリなど)なので出せません。'
 
 const basename =(path: string) => path.slice(path.lastIndexOf('/') + 1)
 const dirname = (path: string) => path.slice(0, path.lastIndexOf('/')) || '/'
@@ -197,6 +198,14 @@ export const register: Register = on => {
           </Box>
         )
       }
+      if (CONTROL.test(diff ?? '')) {
+        return (
+          <Box flexDirection="column">
+            {header}
+            <Text dimColor>{UNDRAWABLE}</Text>
+          </Box>
+        )
+      }
       if (diff === null || diff === '') {
         return (
           <Box flexDirection="column">
@@ -226,11 +235,11 @@ export const register: Register = on => {
         </Box>
       )
     }
-    if (BINARY.test(source)) {
+    if (CONTROL.test(source)) {
       return (
         <Box flexDirection="column">
           {header}
-          <Text dimColor>バイナリのファイルなので出せません。</Text>
+          <Text dimColor>{UNDRAWABLE}</Text>
         </Box>
       )
     }
