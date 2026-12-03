@@ -21,16 +21,19 @@ export type Found = { shown: string; path: string; line?: number }
 /** 返答の本文からパスの候補を探す。地の文のものと、インラインのコードにパスだけがあるもの */
 export const findPaths = (text: string): Found[] => {
   const found: Found[] = []
-  for (const part of text.split(TOKENS)) {
-    if (part.startsWith('```') || part.startsWith('[')) continue
-    if (part.startsWith('`')) {
+  // split のキャプチャは奇数番目に来る。先頭の文字でなく番号で塊と地の文を分ける
+  text.split(TOKENS).forEach((part, i) => {
+    if (i % 2 === 0) {
+      for (const m of part.matchAll(BARE_PATH)) found.push(toFound(m[0], m[1]))
+
+      return
+    }
+    if (part.startsWith('`') && !part.startsWith('```')) {
       const inner = part.slice(1, -1)
       const m = WHOLE_PATH.exec(inner)
       if (m) found.push(toFound(inner, m[1]))
-      continue
     }
-    for (const m of part.matchAll(BARE_PATH)) found.push(toFound(m[0], m[1]))
-  }
+  })
 
   return found
 }
@@ -75,24 +78,22 @@ export const linkify = (
   }
   const out = text
     .split(TOKENS)
-    .map(part => {
-      if (part.startsWith('```') || part.startsWith('[')) return part
-      if (part.startsWith('`')) {
-        const inner = part.slice(1, -1)
-        const m = WHOLE_PATH.exec(inner)
+    .map((part, i) => {
+      if (i % 2 === 0) return part.replace(BARE_PATH, (whole, line) => link(whole, line) ?? whole)
+      if (!part.startsWith('`') || part.startsWith('```')) return part
+      const inner = part.slice(1, -1)
+      const m = WHOLE_PATH.exec(inner)
 
-        return (m && link(inner, m[1])) ?? part
-      }
-
-      return part.replace(BARE_PATH, (whole, line) => link(whole, line) ?? whole)
+      return (m && link(inner, m[1])) ?? part
     })
     .join('')
 
   return { text: out, hrefs }
 }
 
-// 確かめ済みのパス。描き直しのたびに stat しないように覚えておく
-const known = new Map<string, boolean>()
+// 実在を確かめたパス。描き直しのたびに stat しないように覚えておく。
+// 無かったものは覚えない。後で作られたらリンクにするため
+const known = new Set<string>()
 
 const existing = async ($: EngineInterface, paths: string[]) => {
   const set = new Set<string>()
@@ -102,9 +103,9 @@ const existing = async ($: EngineInterface, paths: string[]) => {
         s => s.kind === 'file',
         () => false,
       )
-      known.set(abs, ok)
+      if (ok) known.add(abs)
     }
-    if (known.get(abs)) set.add(abs)
+    if (known.has(abs)) set.add(abs)
   }
 
   return set
@@ -113,14 +114,20 @@ const existing = async ($: EngineInterface, paths: string[]) => {
 const basename = (path: string) => path.slice(path.lastIndexOf('/') + 1)
 const dirname = (path: string) => path.slice(0, path.lastIndexOf('/')) || '/'
 
+const git = ($: EngineInterface, abs: string, args: string[]) =>
+  $.process.run(['git', ...args, '--', abs], { cwd: dirname(abs) }).catch(() => undefined)
+
 const diffOf = async ($: EngineInterface, abs: string) => {
-  const ran = await $.process
-    .run(['git', 'diff', 'HEAD', '--', abs], { cwd: dirname(abs) })
-    .catch(() => undefined)
+  // 追跡外のファイルにも git diff は 0 で空を返すので、先に追跡済みかを確かめる
+  const tracked = await git($, abs, ['ls-files', '--error-unmatch'])
+  if (tracked === undefined || tracked.exitCode !== 0) return undefined
+  const ran = await git($, abs, ['diff', 'HEAD'])
   if (ran === undefined || ran.exitCode !== 0) return undefined
+  if (ran.stdout === '') return ''
   const at = ran.stdout.indexOf('@@')
 
-  return at < 0 ? '' : ran.stdout.slice(at).replace(/\n$/, '')
+  // @@ が無いのはバイナリの差分。表に出せないので取れない扱いにする
+  return at < 0 ? undefined : ran.stdout.slice(at).replace(/\n$/, '')
 }
 
 export const register: Register = on => {
@@ -166,7 +173,8 @@ export const register: Register = on => {
     const setMode = (mode: Mode) => () =>
       (async () => {
         const diff = mode === 'diff' ? ((await diffOf($, now.path)) ?? null) : now.diff
-        await update($, target, t => (t === null ? t : { ...t, mode, diff }))
+        // 待つ間に別のファイルを開いていたら書かない
+        await update($, target, t => (t === null || t.path !== now.path ? t : { ...t, mode, diff }))
       })().catch(err => $.ui.toast(`code-file-viewer: ${String(err)}`))
     const header = (
       <Box flexDirection="row" gap={1}>
@@ -191,7 +199,7 @@ export const register: Register = on => {
           <Box flexDirection="column">
             {header}
             <Text dimColor>
-              {diff === null ?'git の差分を取れません(repo の外か、追跡外のファイル)。' : 'HEAD からの差分はありません。'}
+              {diff === null ?'git の差分を取れません(repo の外か、追跡外かバイナリのファイル)。' : 'HEAD からの差分はありません。'}
               「全体」(f)でファイルを見られます。
             </Text>
           </Box>
@@ -206,7 +214,16 @@ export const register: Register = on => {
       )
     }
 
-    const lines = (await $.fs.read(now.path)).split('\n')
+    const source = await $.fs.read(now.path).catch(() => undefined)
+    if (source === undefined) {
+      return (
+        <Box flexDirection="column">
+          {header}
+          <Text dimColor>ファイルを読めません(消えたか、名前が変わった)。</Text>
+        </Box>
+      )
+    }
+    const lines = source.split('\n')
     const focus = now.line ?? 1
     const start = Math.max(1, Math.min(focus - Math.floor(room / 2), lines.length - room + 1))
     const shown = lines.slice(start - 1, start - 1 + room).join('\n')

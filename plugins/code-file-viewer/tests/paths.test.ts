@@ -32,3 +32,10 @@ test('絶対パスもリンクにする', async () => {
   const out = linkify('見て: /tmp/demo/A.swift:2', '/repo', new Set(['/tmp/demo/A.swift']))
   expect(out.hrefs).toEqual(['file:///tmp/demo/A.swift#L2'])
 })
+
+test('[ で始まる地の文のパスも見つけ、リンクにする', async () => {
+  const text = '[WIP] Sources/A.swift を直した'
+  expect(findPaths(text).map(f => f.path)).toEqual(['Sources/A.swift'])
+  const out = linkify(text, '/repo', new Set(['/repo/Sources/A.swift']))
+  expect(out.text).toBe('[WIP] [Sources/A.swift](file:///repo/Sources/A.swift) を直した')
+})
