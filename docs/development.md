@@ -36,6 +36,7 @@
 | 前の語 | 領域 | 例 |
 | --- | --- | --- |
 | `agent-` | Claude とサブエージェントの動き | `agent-progress` |
+| `code-` | コードのファイルと変更 | `code-file-viewer` |
 | `git-` | git と GitHub | `git-pr-browser` |
 | `ios-` | iOS のアプリのビルド・テスト・画面 | `ios-test-progress`、`ios-snapshot-gallery` |
 | `session-` | 会話の状態と区切り | `session-dashboard`、`session-handoff` |
@@ -48,6 +49,7 @@
 | `-dashboard` | 数字をずっと出しておく | `session-dashboard`、`ios-simulator-dashboard` |
 | `-gallery` | 画像を並べる | `ios-snapshot-gallery` |
 | `-browser` | ページを開く | `git-pr-browser` |
+| `-viewer` | 選んだものの中身を pane に出す | `code-file-viewer` |
 
 前の語が何をするかまで表している時は、`agent-progress` のように真ん中の語を省く。動作そのものが役目のものは、`session-handoff` のように後ろを動詞 1 語にしてもよい。表に無い領域や見せ方の時は、表に語を足してから名前を付ける。
 
