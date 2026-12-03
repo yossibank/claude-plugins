@@ -9,6 +9,7 @@
 | プラグイン | できること |
 | --- | --- |
 | [agent-progress](plugins/agent-progress/README.md) | メインとサブエージェントが今していることを、動く Claude のアイコン付きのカードで右の pane に出す。作業の一覧の進みも出す |
+| [code-file-viewer](plugins/code-file-viewer/README.md) | 返答に出たファイルのパスをリンクにし、クリックすると右の pane にファイルの全体を出す。`d` で `git diff HEAD` の差分に切り替える。クリックはフルスクリーン表示のターミナルで効く |
 | [git-pr-browser](plugins/git-pr-browser/README.md) | `gh pr create` で作った PR のページを、既定のブラウザで開く。今のブランチの PR の CI・レビュー・未解決のコメントを入力欄の上に出し、変わり目をトーストで知らせる |
 | [ios-build-progress](plugins/ios-build-progress/README.md) | ビルドのコマンド（`xcodebuild`・`make build`）の間、進みの棒・今のターゲットと段・警告とエラーを入力欄の上に出し、終わったらトーストで知らせる。XcodeBuildMCP のビルドのツールも見張る。コマンドの出力を `.build/build.log` に残しておく |
 | [ios-simulator-dashboard](plugins/ios-simulator-dashboard/README.md) | 起動中の iOS シミュレータ・アプリの状態と、この会話でシミュレータにした操作の履歴と回数を、右の pane に出す。`/simulator` で開き、`r` で更新、`d` で外観を切り替える |

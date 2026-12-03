@@ -11,6 +11,11 @@
       "description": "メインとサブエージェントが今していることを、動く Claude のアイコン付きのカードで右の pane に出す。作業の一覧の進みも出す"
     },
     {
+      "name": "code-file-viewer",
+      "source": "./plugins/code-file-viewer",
+      "description": "返答に出たファイルのパスをクリックすると、右の pane にファイルの全体か git の差分を出す"
+    },
+    {
       "name": "git-pr-browser",
       "source": "./plugins/git-pr-browser",
       "description": "gh pr create で PR を作ったら既定のブラウザでページを開き、今のブランチの PR の CI・レビュー・未解決のコメントを入力欄の上に出す"

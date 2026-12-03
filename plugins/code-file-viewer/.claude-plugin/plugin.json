@@ -1,0 +1,9 @@
+{
+  "name": "code-file-viewer",
+  "version": "0.1.0",
+  "description": "返答に出たファイルのパスをクリックすると、右の pane にファイルの全体か git の差分を出す",
+  "author": {
+    "name": "yossibank"
+  },
+  "types": "./types/index.d.ts"
+}
